@@ -51,20 +51,22 @@ public class ViewportPlugin extends Plugin
 		}
 
 		final int shift = config.xShift();
-		if (shift != 0 && !(minimap.remember(client) && orbs.remember(client)))
+		if (shift != 0 && !rememberHud(scene))
 		{
-			// The HUD is not laid out yet: widening now would drag it along before we know where it belongs.
+			// Measure the HUD only while the scene still has its default size, so a stale size from an
+			// earlier run never becomes the reference. Reset first, measure on the next frame.
+			setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
 			return;
 		}
 
 		// Re-applied every frame: the game resets the toplevel layout on interface reloads.
 		setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
 
-		// The minimap and the orbs hang off the right edge of the scene widget, so only a shift to the
-		// right (which grows that edge) drags them along. Put them back where the game puts them.
-		final boolean keepHudInPlace = shift > 0;
-		minimap.anchor(client, keepHudInPlace);
-		orbs.anchor(client, keepHudInPlace);
+		// The minimap and the orbs are laid out against the edges of the scene widget, so changing that
+		// widget drags them along. Keep them on the spot the game gave them.
+		final boolean hold = shift != 0;
+		minimap.anchor(client, hold);
+		orbs.anchor(client, hold);
 	}
 
 	@Override
@@ -81,6 +83,23 @@ public class ViewportPlugin extends Plugin
 
 		minimap.anchor(client, false);
 		orbs.anchor(client, false);
+	}
+
+	private boolean rememberHud(Widget scene)
+	{
+		if (minimap.isRemembered() && orbs.isRemembered())
+		{
+			return true;
+		}
+
+		if (scene.getOriginalX() != 0 || scene.getOriginalWidth() != ViewportGeometry.DEFAULT_WIDTH)
+		{
+			return false;
+		}
+
+		minimap.remember(client);
+		orbs.remember(client);
+		return minimap.isRemembered() && orbs.isRemembered();
 	}
 
 	private static void setBounds(Widget widget, int x, int width)
@@ -100,7 +119,8 @@ public class ViewportPlugin extends Plugin
 	}
 
 	/**
-	 * Remembers where the game puts one HUD widget and can hold it there while the scene grows.
+	 * Remembers where the game draws one HUD widget and can hold it there while the scene changes size.
+	 * It works on canvas coordinates, so it does not matter which widget the HUD hangs off.
 	 */
 	private static final class HudAnchor
 	{
@@ -115,10 +135,11 @@ public class ViewportPlugin extends Plugin
 			this.widgetId = widgetId;
 		}
 
-		/**
-		 * Stores the layout the game gave the widget. Must run before the scene is widened, because the
-		 * drag along only shows up in the frame after the widening.
-		 */
+		boolean isRemembered()
+		{
+			return remembered;
+		}
+
 		boolean remember(Client client)
 		{
 			if (remembered)
@@ -132,7 +153,7 @@ public class ViewportPlugin extends Plugin
 				return false;
 			}
 
-			homeX = widget.getRelativeX();
+			homeX = widget.getCanvasLocation().getX();
 			originalX = widget.getOriginalX();
 			xPositionMode = widget.getXPositionMode();
 			remembered = true;
@@ -152,8 +173,20 @@ public class ViewportPlugin extends Plugin
 				return;
 			}
 
-			final int x = hold ? homeX : originalX;
-			final int mode = hold ? WidgetPositionMode.ABSOLUTE_LEFT : xPositionMode;
+			final int x;
+			final int mode;
+			if (hold)
+			{
+				// Undo whatever the widget moved by, whatever widget it hangs off.
+				x = widget.getRelativeX() + homeX - widget.getCanvasLocation().getX();
+				mode = WidgetPositionMode.ABSOLUTE_LEFT;
+			}
+			else
+			{
+				x = originalX;
+				mode = xPositionMode;
+			}
+
 			if (widget.getOriginalX() != x || widget.getXPositionMode() != mode)
 			{
 				widget.setOriginalX(x);
@@ -163,4 +196,3 @@ public class ViewportPlugin extends Plugin
 		}
 	}
 }
-
