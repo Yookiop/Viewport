@@ -34,19 +34,15 @@ final class ViewportGeometry
 	}
 
 	/**
-	 * Width the widget may actually use. Because the projection and the clip share the rectangle,
-	 * keeping the scene out of the HUD on the right can only be done by giving up the shift: capping
-	 * the width at the right edge of the game area re-centres the projection, so a shift to the
-	 * right has no room left. A shift to the left grows outside the screen and is never capped.
+	 * Width the widget may actually use. Because the projection and the clip share the rectangle, the
+	 * scene always fills the widget, so {@code rightLimit} is what decides how far it may grow: the
+	 * view is capped there, which re-centres the projection and gives up part of the shift. A shift to
+	 * the left grows outside the screen and is never capped.
 	 */
-	static int widgetWidth(int homeX, int shift, boolean mayLeaveGameArea)
+	static int widgetWidth(int homeX, int shift, int rightLimit)
 	{
 		final int wanted = wantedWidth(shift);
-		if (mayLeaveGameArea)
-		{
-			return wanted;
-		}
-
-		return Math.min(wanted, homeX + DEFAULT_WIDTH - widgetX(homeX, shift));
+		final long room = (long) rightLimit - widgetX(homeX, shift);
+		return (int) Math.min(wanted, room);
 	}
 }

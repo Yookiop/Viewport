@@ -12,4 +12,9 @@ With **Overrule minimap** on, the whole block is moved out of view, so nothing o
 
 With it off, the game area keeps its own width and the minimap is left completely alone. Because the shifted centre and the clip are the same rectangle, that also means a shift to the right cannot be applied: the view is simply the game's own view again. A shift to the left still works, because that one grows to the left of the screen, outside the game frame.
 
+## Keep orbs and compass
+With **Overrule minimap** on you normally lose the whole block, including the hitpoints, prayer, run energy and special attack orbs, the compass and the button that opens the XP drop settings. **Keep orbs and compass** keeps those: the map and its stone frame are the only parts that are removed, and the game slides the block to the right just far enough for the orb strip and the compass to stay on the canvas, next to the view. They keep working (the orbs are still clickable), and the area where the map used to be shows the shifted world.
+
+The strip needs room next to the view, so in this mode a shift to the right is capped: about 94 pixels in the standard fixed layout instead of 128.
+
 The setting only applies while the game is in fixed mode. Because RuneLite profiles can be tied to an account, you can keep a different shift (or none at all) per account without touching the game's display mode setting.
