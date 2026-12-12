@@ -28,21 +28,8 @@ final class ViewportGeometry
 	 * Width the widget needs for its middle to land {@code shift} pixels off the normal middle. Both
 	 * edges move away from the middle by {@code |shift|}.
 	 */
-	private static int wantedWidth(int shift)
+	static int widgetWidth(int shift)
 	{
 		return DEFAULT_WIDTH + 2 * Math.abs(shift);
-	}
-
-	/**
-	 * Width the widget may actually use. Because the projection and the clip share the rectangle, the
-	 * scene always fills the widget, so {@code rightLimit} is what decides how far it may grow: the
-	 * view is capped there, which re-centres the projection and gives up part of the shift. A shift to
-	 * the left grows outside the screen and is never capped.
-	 */
-	static int widgetWidth(int homeX, int shift, int rightLimit)
-	{
-		final int wanted = wantedWidth(shift);
-		final long room = (long) rightLimit - widgetX(homeX, shift);
-		return (int) Math.min(wanted, room);
 	}
 }
