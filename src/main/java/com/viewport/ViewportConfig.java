@@ -12,9 +12,7 @@ public interface ViewportConfig extends Config
 		position = 0,
 		keyName = "xShift",
 		name = "Viewport shift",
-		description = "Fixed mode only: moves the centre of the game view sideways, in game pixels.<br>" +
-			"A positive value puts your character further to the right (the right edge of the scene slides behind the side panel), a negative value further to the left.<br>" +
-			"0 leaves the view untouched."
+		description = "Fixed mode only: moves the centre of the game view sideways, in game pixels in a range of -128 to +128."
 	)
 	@Range(min = -128, max = 128)
 	default int xShift()
