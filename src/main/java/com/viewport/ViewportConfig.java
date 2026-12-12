@@ -24,9 +24,9 @@ public interface ViewportConfig extends Config
 		position = 1,
 		keyName = "overruleMinimap",
 		name = "Overrule minimap",
-		description = "A shift to the right always lets the 3D view cover the minimap area, so you can click the world there.<br>" +
-			"With this on, the whole minimap block (map, orbs, compass) is moved out of view instead, which also removes the dots drawn on it (tagged NPCs, markers) from the picture.<br>" +
-			"With it off the block stays where it is and is simply painted over by the view, so those dots keep floating on top of it."
+		description = "The view is shifted by widening the game area, and that area is drawn on top of the minimap block (which sits on a lower layer), so a shift to the right paints over it.<br>" +
+			"With this on, the whole block (map, orbs, compass) is moved out of view instead, so nothing of it - and none of the dots drawn on it (tagged NPCs, markers) - shows next to the view.<br>" +
+			"With it off the block stays where it is and a small shift leaves a partly covered minimap."
 	)
 	default boolean overruleMinimap()
 	{
