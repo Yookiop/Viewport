@@ -158,23 +158,37 @@ public class ViewportPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		// Never throw here: PluginManager posts PluginChanged only after shutDown() returns, so an
-		// exception would leave the plugin listed as enabled.
+		// Every part is put back on its own: PluginManager posts PluginChanged only after shutDown()
+		// returns, so one exception would leave the plugin listed as enabled - and the minimap off
+		// screen until the plugin is enabled again. The block goes first, the view last.
+		restore(minimap);
+		restore(mapFrame);
+		restore(block);
+		restore(compass);
+		restoreViewport();
+	}
+
+	private void restore(Slot slot)
+	{
 		try
 		{
-			if (!client.isResized())
-			{
-				final Widget scene = client.getWidget(InterfaceID.Toplevel.MAIN);
-				if (scene != null && sceneHomeX != Integer.MIN_VALUE)
-				{
-					setBounds(scene, sceneHomeX, ViewportGeometry.DEFAULT_WIDTH);
-				}
-			}
+			slot.reset(client);
+		}
+		catch (RuntimeException ex)
+		{
+			log.warn("Unable to put the minimap back", ex);
+		}
+	}
 
-			block.reset(client);
-			minimap.reset(client);
-			mapFrame.reset(client);
-			compass.reset(client);
+	private void restoreViewport()
+	{
+		try
+		{
+			final Widget scene = client.isResized() ? null : client.getWidget(InterfaceID.Toplevel.MAIN);
+			if (scene != null && sceneHomeX != Integer.MIN_VALUE)
+			{
+				setBounds(scene, sceneHomeX, ViewportGeometry.DEFAULT_WIDTH);
+			}
 		}
 		catch (RuntimeException ex)
 		{
@@ -203,7 +217,7 @@ public class ViewportPlugin extends Plugin
 		boolean ready(Client client)
 		{
 			final Widget widget = client.getWidget(widgetId);
-			if (widget == null || widget.getWidth() == 0)
+			if (widget == null)
 			{
 				return false;
 			}
@@ -212,11 +226,11 @@ public class ViewportPlugin extends Plugin
 			{
 				homeX = widget.getOriginalX();
 				homeMode = widget.getXPositionMode();
-				width = widget.getWidth();
 				known = true;
 			}
 
-			return true;
+			width = widget.getWidth();
+			return width > 0;
 		}
 
 		int homeX()

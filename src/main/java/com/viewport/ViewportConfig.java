@@ -12,10 +12,10 @@ public interface ViewportConfig extends Config
 		position = 0,
 		keyName = "xShift",
 		name = "Viewport shift",
-		description = "Fixed mode only: moves the centre of the game view sideways, in game pixels in a range of -128 to +128.<br>" +
-			"A shift to the right needs 'Overrule minimap', because that is the only direction the view can grow in."
+		description = "Fixed mode only: moves the centre of the game view sideways, in game pixels in a range of -200 to +200.<br>" +
+			"A shift to the right needs 'Overrule minimap', because that is the only direction the view can grow in. With 'Keep orbs and compass' the room for the orbs limits it to about 94."
 	)
-	@Range(min = -128, max = 128)
+	@Range(min = -200, max = 200)
 	default int xShift()
 	{
 		return 0;
@@ -39,7 +39,7 @@ public interface ViewportConfig extends Config
 		keyName = "keepHud",
 		name = "Keep orbs and compass",
 		description = "Only used while 'Overrule minimap' is on. Instead of moving the whole block out of view, only the map and its frame are removed: the orb strip (hitpoints, prayer, run energy, special attack and the XP button) and the compass slide to the right edge of the screen, where the view does not reach, so they stay visible and clickable.<br>" +
-			"That strip needs room next to the view, so it limits a shift to the right: in the standard fixed layout to about 94 instead of 128."
+			"That strip needs room next to the view, so it limits a shift to the right: in the standard fixed layout to about 94, whatever the shift is set to."
 	)
 	default boolean keepHud()
 	{

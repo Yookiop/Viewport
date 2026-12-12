@@ -63,9 +63,9 @@ public class ViewportGeometryTest
 	public void stopsAtTheOrbsThatAreKept()
 	{
 		// The orb strip needs 61 px next to the view, which leaves 188 px of widening: 94 per side.
-		final int width = ViewportGeometry.widgetWidth(HOME_X, 128, HUD_LEFT);
-		assertEquals(HUD_LEFT, ViewportGeometry.widgetX(HOME_X, 128) + width);
-		assertEquals(HOME_CENTRE + 94, ViewportGeometry.widgetX(HOME_X, 128) + width / 2);
+		final int width = ViewportGeometry.widgetWidth(HOME_X, 200, HUD_LEFT);
+		assertEquals(HUD_LEFT, ViewportGeometry.widgetX(HOME_X, 200) + width);
+		assertEquals(HOME_CENTRE + 94, ViewportGeometry.widgetX(HOME_X, 200) + width / 2);
 	}
 
 	@Test
@@ -90,7 +90,7 @@ public class ViewportGeometryTest
 	@Test
 	public void neverGrowsPastTheLimit()
 	{
-		for (int shift = 0; shift <= 128; shift++)
+		for (int shift = 0; shift <= 200; shift++)
 		{
 			final int width = ViewportGeometry.widgetWidth(HOME_X, shift, GAME_AREA_RIGHT);
 			assertEquals(ViewportGeometry.DEFAULT_WIDTH, width);
