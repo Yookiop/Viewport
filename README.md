@@ -6,6 +6,8 @@ This plugin moves the 3D viewport of **fixed mode** sideways, so your character 
 The minimap, the orbs next to it and the side panel stay exactly where the game puts them; only the 3D scene moves.
 
 ## Overrule minimap
-With **Overrule minimap** on, the view is allowed to run over the minimap area instead of being cut off at the old edge, so the world behind the minimap becomes clickable - handy to walk to a furnace straight from the bank. The whole minimap block (map, orbs and compass) is then parked out of view, so it and the dots drawn on it (tagged NPCs, markers) no longer show through the view. It needs a shift that reaches that area.
+A shift to the right makes the 3D view cover the minimap area, which is what makes the world behind the minimap clickable - handy to walk to a furnace straight from the bank.
+
+With **Overrule minimap** on, the whole minimap block (map, orbs and compass) is moved out of view instead of being painted over, so the dots drawn on it (tagged NPCs, markers) disappear as well. With it off, the block stays where it is and the view is simply drawn on top of it, so those dots keep floating over the view.
 
 The setting only applies while the game is in fixed mode. Because RuneLite profiles can be tied to an account, you can keep a different shift (or none at all) per account without touching the game's display mode setting.

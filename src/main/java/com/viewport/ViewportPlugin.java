@@ -12,6 +12,8 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @PluginDescriptor(
 	name = "Viewport",
@@ -21,9 +23,11 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class ViewportPlugin extends Plugin
 {
+	private static final Logger log = LoggerFactory.getLogger(ViewportPlugin.class);
+
 	/**
-	 * Where the minimap block is parked while it is being overruled: outside the canvas, so the game,
-	 * RuneLite's minimap dots and everything else that is positioned against it end up off screen.
+	 * Where the minimap block is parked while it is overruled: outside the canvas, so the game and
+	 * everything that is positioned against the minimap end up off screen.
 	 */
 	private static final int MINIMAP_PARKED_X = -260;
 
@@ -57,51 +61,52 @@ public class ViewportPlugin extends Plugin
 		}
 
 		final int shift = config.xShift();
-		final boolean widening = shift > 0;
-		final boolean overrule = config.overruleMinimap() && widening;
 
 		// Re-applied every frame: the game resets the toplevel layout on interface reloads.
 		setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
 
-		// The minimap block sits before the scene widget in the toplevel interface, so a wider scene
-		// paints over it. Either clip the scene back to the old game area to keep it visible, or park
-		// the block off screen when the scene is allowed to take that area over.
+		// The minimap block is drawn before the scene widget, so the wider scene paints over it. With
+		// "Overrule minimap" it is parked off screen as well, which also takes the dots drawn on it
+		// (tagged NPCs, markers) out of the picture. Only once the view actually reaches it, otherwise
+		// parking it would leave a hole next to the view.
 		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
 		if (minimap != null)
 		{
 			rememberMinimap(minimap);
-			if (overrule)
-			{
-				setX(minimap, MINIMAP_PARKED_X);
-			}
-			else
-			{
-				setX(minimap, minimapHomeX);
-			}
-		}
 
-		final boolean clip = widening && !overrule;
-		setClip(scene, clip ? ViewportGeometry.DEFAULT_WIDTH : 0, clip ? scene.getHeight() : 0);
+			final int sceneRight = scene.getOriginalX() + scene.getOriginalWidth();
+			final int minimapRight = minimapHomeX + minimap.getOriginalWidth();
+			final boolean parked = config.overruleMinimap() && sceneRight >= minimapRight;
+			setX(minimap, parked ? MINIMAP_PARKED_X : minimapHomeX);
+		}
 	}
 
 	@Override
 	protected void shutDown()
 	{
-		if (!client.isResized())
+		// Never throw here: PluginManager posts PluginChanged only after shutDown() returns, so an
+		// exception would leave the plugin listed as enabled.
+		try
 		{
-			final Widget scene = client.getWidget(InterfaceID.Toplevel.MAIN);
-			if (scene != null)
+			if (!client.isResized())
 			{
-				setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
-				setClip(scene, 0, 0);
+				final Widget scene = client.getWidget(InterfaceID.Toplevel.MAIN);
+				if (scene != null)
+				{
+					setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
+				}
+			}
+
+			final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
+			if (minimap != null && minimapHomeX != Integer.MIN_VALUE)
+			{
+				minimap.setOriginalX(minimapHomeX);
+				minimap.setXPositionMode(minimapHomeMode);
 			}
 		}
-
-		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
-		if (minimap != null && minimapHomeX != Integer.MIN_VALUE)
+		catch (RuntimeException ex)
 		{
-			minimap.setOriginalX(minimapHomeX);
-			minimap.setXPositionMode(minimapHomeMode);
+			log.warn("Unable to restore the viewport", ex);
 		}
 	}
 
@@ -136,19 +141,6 @@ public class ViewportPlugin extends Plugin
 			widget.setOriginalWidth(width);
 			widget.setWidthMode(WidgetSizeMode.ABSOLUTE);
 			widget.revalidateScroll();
-		}
-	}
-
-	private static void setClip(Widget widget, int width, int height)
-	{
-		if (widget.getScrollWidth() != width)
-		{
-			widget.setScrollWidth(width);
-		}
-
-		if (widget.getScrollHeight() != height)
-		{
-			widget.setScrollHeight(height);
 		}
 	}
 }
