@@ -61,23 +61,36 @@ public class ViewportPlugin extends Plugin
 		}
 
 		final int shift = config.xShift();
+		final boolean overrule = config.overruleMinimap() && shift > 0;
 
 		// Re-applied every frame: the game resets the toplevel layout on interface reloads.
-		setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
+		if (overrule)
+		{
+			// Let the view genuinely run over the minimap block.
+			setBounds(scene, 0, ViewportGeometry.widgetWidth(shift));
+			setClip(scene, 0, 0);
+		}
+		else if (shift > 0)
+		{
+			// Keep the scene widget at its own size, so nothing else is painted over, and widen only
+			// the scroll viewport: the client takes its projection width from that.
+			setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
+			setClip(scene, ViewportGeometry.widgetWidth(shift), scene.getHeight());
+		}
+		else
+		{
+			setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
+			setClip(scene, 0, 0);
+		}
 
 		// The minimap block is drawn before the scene widget, so the wider scene paints over it. With
 		// "Overrule minimap" it is parked off screen as well, which also takes the dots drawn on it
-		// (tagged NPCs, markers) out of the picture. Only once the view actually reaches it, otherwise
-		// parking it would leave a hole next to the view.
+		// (tagged NPCs, markers) out of the picture.
 		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
 		if (minimap != null)
 		{
 			rememberMinimap(minimap);
-
-			final int sceneRight = scene.getOriginalX() + scene.getOriginalWidth();
-			final int minimapRight = minimapHomeX + minimap.getOriginalWidth();
-			final boolean parked = config.overruleMinimap() && sceneRight >= minimapRight;
-			setX(minimap, parked ? MINIMAP_PARKED_X : minimapHomeX);
+			setX(minimap, overrule ? MINIMAP_PARKED_X : minimapHomeX);
 		}
 	}
 
@@ -94,6 +107,7 @@ public class ViewportPlugin extends Plugin
 				if (scene != null)
 				{
 					setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
+					setClip(scene, 0, 0);
 				}
 			}
 
@@ -141,6 +155,23 @@ public class ViewportPlugin extends Plugin
 			widget.setOriginalWidth(width);
 			widget.setWidthMode(WidgetSizeMode.ABSOLUTE);
 			widget.revalidateScroll();
+		}
+	}
+
+	/**
+	 * The scroll size doubles as the client's viewport for this widget: the projection is centred on
+	 * it and the scene is clipped to it. 0 puts it back to the widget's own size.
+	 */
+	private static void setClip(Widget widget, int width, int height)
+	{
+		if (widget.getScrollWidth() != width)
+		{
+			widget.setScrollWidth(width);
+		}
+
+		if (widget.getScrollHeight() != height)
+		{
+			widget.setScrollHeight(height);
 		}
 	}
 }
