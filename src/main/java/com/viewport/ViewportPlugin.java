@@ -21,14 +21,20 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class ViewportPlugin extends Plugin
 {
+	/**
+	 * Where the minimap block is parked while it is being overruled: outside the canvas, so the game,
+	 * RuneLite's minimap dots and everything else that is positioned against it end up off screen.
+	 */
+	private static final int MINIMAP_PARKED_X = -260;
+
 	@Inject
 	private Client client;
 
 	@Inject
 	private ViewportConfig config;
 
-	private final HudAnchor minimap = new HudAnchor(InterfaceID.Toplevel.MAPCONTAINER);
-	private final HudAnchor orbs = new HudAnchor(InterfaceID.Toplevel.ORBS);
+	private int minimapHomeX = Integer.MIN_VALUE;
+	private int minimapHomeMode;
 
 	@Provides
 	ViewportConfig getConfig(ConfigManager configManager)
@@ -51,22 +57,31 @@ public class ViewportPlugin extends Plugin
 		}
 
 		final int shift = config.xShift();
-		if (shift != 0 && !rememberHud(scene))
-		{
-			// Measure the HUD only while the scene still has its default size, so a stale size from an
-			// earlier run never becomes the reference. Reset first, measure on the next frame.
-			setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
-			return;
-		}
+		final boolean widening = shift > 0;
+		final boolean overrule = config.overruleMinimap() && widening;
 
 		// Re-applied every frame: the game resets the toplevel layout on interface reloads.
 		setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
 
-		// The minimap and the orbs are laid out against the edges of the scene widget, so changing that
-		// widget drags them along. Keep them on the spot the game gave them.
-		final boolean hold = shift != 0;
-		minimap.anchor(client, hold);
-		orbs.anchor(client, hold);
+		// The minimap block sits before the scene widget in the toplevel interface, so a wider scene
+		// paints over it. Either clip the scene back to the old game area to keep it visible, or park
+		// the block off screen when the scene is allowed to take that area over.
+		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
+		if (minimap != null)
+		{
+			rememberMinimap(minimap);
+			if (overrule)
+			{
+				setX(minimap, MINIMAP_PARKED_X);
+			}
+			else
+			{
+				setX(minimap, minimapHomeX);
+			}
+		}
+
+		final boolean clip = widening && !overrule;
+		setClip(scene, clip ? ViewportGeometry.DEFAULT_WIDTH : 0, clip ? scene.getHeight() : 0);
 	}
 
 	@Override
@@ -78,28 +93,34 @@ public class ViewportPlugin extends Plugin
 			if (scene != null)
 			{
 				setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
+				setClip(scene, 0, 0);
 			}
 		}
 
-		minimap.anchor(client, false);
-		orbs.anchor(client, false);
+		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
+		if (minimap != null && minimapHomeX != Integer.MIN_VALUE)
+		{
+			minimap.setOriginalX(minimapHomeX);
+			minimap.setXPositionMode(minimapHomeMode);
+		}
 	}
 
-	private boolean rememberHud(Widget scene)
+	private void rememberMinimap(Widget minimap)
 	{
-		if (minimap.isRemembered() && orbs.isRemembered())
+		if (minimapHomeX == Integer.MIN_VALUE)
 		{
-			return true;
+			minimapHomeX = minimap.getOriginalX();
+			minimapHomeMode = minimap.getXPositionMode();
 		}
+	}
 
-		if (scene.getOriginalX() != 0 || scene.getOriginalWidth() != ViewportGeometry.DEFAULT_WIDTH)
+	private static void setX(Widget widget, int x)
+	{
+		if (widget.getOriginalX() != x || widget.getXPositionMode() != WidgetPositionMode.ABSOLUTE_LEFT)
 		{
-			return false;
+			widget.setOriginalX(x);
+			widget.setXPositionMode(WidgetPositionMode.ABSOLUTE_LEFT);
 		}
-
-		minimap.remember(client);
-		orbs.remember(client);
-		return minimap.isRemembered() && orbs.isRemembered();
 	}
 
 	private static void setBounds(Widget widget, int x, int width)
@@ -118,81 +139,16 @@ public class ViewportPlugin extends Plugin
 		}
 	}
 
-	/**
-	 * Remembers where the game draws one HUD widget and can hold it there while the scene changes size.
-	 * It works on canvas coordinates, so it does not matter which widget the HUD hangs off.
-	 */
-	private static final class HudAnchor
+	private static void setClip(Widget widget, int width, int height)
 	{
-		private final int widgetId;
-		private int homeX;
-		private int originalX;
-		private int xPositionMode;
-		private boolean remembered;
-
-		HudAnchor(int widgetId)
+		if (widget.getScrollWidth() != width)
 		{
-			this.widgetId = widgetId;
+			widget.setScrollWidth(width);
 		}
 
-		boolean isRemembered()
+		if (widget.getScrollHeight() != height)
 		{
-			return remembered;
-		}
-
-		boolean remember(Client client)
-		{
-			if (remembered)
-			{
-				return true;
-			}
-
-			final Widget widget = client.getWidget(widgetId);
-			if (widget == null || widget.getWidth() == 0)
-			{
-				return false;
-			}
-
-			homeX = widget.getCanvasLocation().getX();
-			originalX = widget.getOriginalX();
-			xPositionMode = widget.getXPositionMode();
-			remembered = true;
-			return true;
-		}
-
-		void anchor(Client client, boolean hold)
-		{
-			if (!remembered)
-			{
-				return;
-			}
-
-			final Widget widget = client.getWidget(widgetId);
-			if (widget == null)
-			{
-				return;
-			}
-
-			final int x;
-			final int mode;
-			if (hold)
-			{
-				// Undo whatever the widget moved by, whatever widget it hangs off.
-				x = widget.getRelativeX() + homeX - widget.getCanvasLocation().getX();
-				mode = WidgetPositionMode.ABSOLUTE_LEFT;
-			}
-			else
-			{
-				x = originalX;
-				mode = xPositionMode;
-			}
-
-			if (widget.getOriginalX() != x || widget.getXPositionMode() != mode)
-			{
-				widget.setOriginalX(x);
-				widget.setXPositionMode(mode);
-				widget.revalidateScroll();
-			}
+			widget.setScrollHeight(height);
 		}
 	}
 }

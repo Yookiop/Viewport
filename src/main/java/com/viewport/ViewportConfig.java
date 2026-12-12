@@ -19,4 +19,17 @@ public interface ViewportConfig extends Config
 	{
 		return 0;
 	}
+
+	@ConfigItem(
+		position = 1,
+		keyName = "overruleMinimap",
+		name = "Overrule minimap",
+		description = "Let the 3D view run over the minimap area instead of being cut off at the old edge, so you can click the world there.<br>" +
+			"The minimap block (map, orbs, compass) is parked out of view, so it and the dots that are drawn on it (tagged NPCs, markers) no longer show through the view.<br>" +
+			"Needs a shift large enough to reach that area."
+	)
+	default boolean overruleMinimap()
+	{
+		return false;
+	}
 }
