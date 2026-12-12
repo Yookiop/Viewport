@@ -37,6 +37,7 @@ public class ViewportPlugin extends Plugin
 	@Inject
 	private ViewportConfig config;
 
+	private int sceneHomeX = Integer.MIN_VALUE;
 	private int minimapHomeX = Integer.MIN_VALUE;
 	private int minimapHomeMode;
 
@@ -60,19 +61,33 @@ public class ViewportPlugin extends Plugin
 			return;
 		}
 
+		if (sceneHomeX == Integer.MIN_VALUE)
+		{
+			if (scene.getWidth() == 0)
+			{
+				// Not laid out yet: measuring now would record a bogus home position.
+				return;
+			}
+
+			sceneHomeX = scene.getOriginalX();
+		}
+
 		final int shift = config.xShift();
+		final boolean overrule = config.overruleMinimap();
 
 		// Re-applied every frame: the game resets the toplevel layout on interface reloads.
-		setBounds(scene, ViewportGeometry.widgetX(shift), ViewportGeometry.widgetWidth(shift));
+		setBounds(scene, ViewportGeometry.widgetX(sceneHomeX, shift),
+			ViewportGeometry.widgetWidth(sceneHomeX, shift, overrule));
 
-		// The minimap block is drawn before the scene widget, so a shift to the right paints over it.
-		// "Overrule minimap" parks the block off screen as well, which also takes the dots drawn on it
-		// (tagged NPCs, markers) out of the picture.
+		// The minimap block is drawn before the scene widget, so a scene that reaches it paints over
+		// it. "Overrule minimap" lets the block make way instead: parked outside the canvas the game
+		// draws nothing there, so the world in that area is visible and clickable - and the dots that
+		// RuneLite draws on the block (tagged NPCs, markers) disappear with it.
 		final Widget minimap = client.getWidget(InterfaceID.Toplevel.MAPCONTAINER);
 		if (minimap != null)
 		{
 			rememberMinimap(minimap);
-			final boolean parked = config.overruleMinimap() && shift > 0;
+			final boolean parked = overrule && shift > 0;
 			setX(minimap, parked ? MINIMAP_PARKED_X : minimapHomeX);
 		}
 	}
@@ -87,9 +102,9 @@ public class ViewportPlugin extends Plugin
 			if (!client.isResized())
 			{
 				final Widget scene = client.getWidget(InterfaceID.Toplevel.MAIN);
-				if (scene != null)
+				if (scene != null && sceneHomeX != Integer.MIN_VALUE)
 				{
-					setBounds(scene, 0, ViewportGeometry.DEFAULT_WIDTH);
+					setBounds(scene, sceneHomeX, ViewportGeometry.DEFAULT_WIDTH);
 				}
 			}
 
